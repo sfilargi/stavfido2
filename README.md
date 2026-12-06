@@ -26,6 +26,12 @@ result. License: GPL-3.0-only (`LICENSE`).
   was entered instead of asking for the key again. Root cause: Android reports a lifted key as `SecurityException`
   ("Tag … is out of date"), not as an `IOException` ("Phase 4 — Bring-up"). Fixed in 0.1.1 (versionCode 2),
   published on StavStore 21:14 PST. User re-test 2026-12-05: "works now".
+- 2026-12-05: committed and merged into the stavkey repo (`main`, merge `7aca176`); published as the public GitHub
+  repo https://github.com/sfilargi/stavfido2 (user request; `git subtree split --prefix stavfido2` of stavkey
+  `main`, pushed as `main`). Secrets check before the push: `secrets/`, `ref/src/`, `ref/specs/` and build outputs are
+  gitignored and absent from the pushed tree; the 49 pushed files were scanned for private keys, passwords, tokens and
+  e-mail addresses, and for the literal keystore password and OpenBao token: no hits. StavStore catalog entry
+  committed and pushed (StavStore `main` `7231bcde`), apps1 catalog = StavStore `main`.
 
 ## Phases
 | # | Phase | Deliverable | Status |
@@ -300,10 +306,7 @@ Accepted without change:
 | F1 (hash path) | — | With `clientDataHash` (Chromium / Vanadium) no rpId check here: Chromium validates first, and a strict check would break related-origin requests. |
 
 ## Open items
-- StavStore catalog change (entry `org.stavkey.fido2` + `docs/ADDING_APPS.md` row) is deployed to apps1 from the
-  StavStore worktree `../StavStore-wt/stavfido2` (branch `feat/stavfido2`), **not committed** (commit only on
-  request). Until it is merged, a StavStore `deploy/apps1/deploy.sh` from `main` would drop the entry.
-- stavkey changes (phases 0–3, release scripts) are uncommitted in worktree `fido-phase-0-sources`.
+- Bundled `privileged_apps.json` licence (below) now also matters for the public GitHub repo, not only the APK.
 - Each new upload needs a higher `versionCode` (`app/build.gradle.kts`); StavStore ignores equal or lower ones.
 - Privileged-apps allowlist is a snapshot (2026-12-05); refresh procedure: re-run `ref/fetch.sh specs` and copy
   `ref/specs/gpm-privileged-apps.json` to `app/src/main/res/raw/privileged_apps.json`.
@@ -368,6 +371,16 @@ Releases:
 Install on the phone (phase 4): StavStore app → stavfido2, then Settings → Passwords, passkeys & accounts → enable
 "stavfido2". Development: `adb install -r app/build/outputs/apk/debug/app-debug.apk` (a debug build cannot update
 the StavStore one: other key).
+
+## Publishing the source
+stavkey is the working repo (private, no remote); stavfido2 lives in its `stavfido2/` directory. The public repo is
+regenerated from it after each merge to stavkey `main`:
+```sh
+cd <stavkey> && git subtree split --prefix stavfido2 -b stavfido2-public main \
+  && git push git@github.com:sfilargi/stavfido2.git stavfido2-public:main
+```
+Before each push: `git ls-tree -r --name-only stavfido2-public` must not list `secrets/`, keystores, `*.env`,
+`ref/src/`, `ref/specs/` or build outputs.
 
 ## Repo layout
 | Path | Content |
