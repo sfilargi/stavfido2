@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Signed release APK (README "Release and StavStore"). Run from anywhere.
+#   ./release
+# Keystore: stavfido2/secrets/stavfido2-release.keystore (PKCS12, RSA 4096, alias stavfido2), password in
+# stavfido2/secrets/android-signing.env (STAVFIDO2_KEYSTORE_PASSWORD=…). Both gitignored; backup in OpenBao
+# secret/stavkey/stavfido2-android-signing. If the files are missing they are restored from OpenBao; a new key is
+# created only with STAVFIDO2_NEW_KEY=1 (a new key cannot update installed copies).
+set -euo pipefail
+cd "$(dirname "$0")"
+umask 077
+mkdir -p secrets
+KS=secrets/stavfido2-release.keystore
+ENV_FILE=secrets/android-signing.env
+BAO="${BAO_ADDR:-https://bao.lan.stavros.fi:8200}/v1/secret/data/stavkey/stavfido2-android-signing"
+CERT_SHA256=""  # filled in below from the keystore; pinned in StavStore catalog/apps.yaml
+
+if [ ! -f "$KS" ] || [ ! -f "$ENV_FILE" ]; then
+  if curl -fsS -H "X-Vault-Token: $(cat ~/.bao-token)" "$BAO" -o secrets/.bao.json 2>/dev/null; then
+    python3 -I -c 'import json,sys,base64
+d=json.load(open(sys.argv[1]))["data"]["data"]
+open(sys.argv[2],"wb").write(base64.b64decode(d["keystore_b64"]))
+open(sys.argv[3],"w").write("STAVFIDO2_KEYSTORE_PASSWORD=" + d["keystore_password"] + "\n")' secrets/.bao.json "$KS" "$ENV_FILE"
+    rm -f secrets/.bao.json
+    echo "restored keystore from OpenBao"
+  elif [ "${STAVFIDO2_NEW_KEY:-}" = 1 ]; then
+    rm -f secrets/.bao.json
+    echo "STAVFIDO2_KEYSTORE_PASSWORD=$(head -c 32 /dev/urandom | base64 | tr -d '/+=' | head -c 40)" > "$ENV_FILE"
+    set -a; . "./$ENV_FILE"; set +a
+    ANDROID_ENV="STAVFIDO2_KEYSTORE_PASSWORD" docker/android.sh keytool -genkeypair -keystore "/work/$KS" \
+      -storetype PKCS12 -alias stavfido2 -keyalg RSA -keysize 4096 -validity 10000 \
+      -dname "CN=stavfido2, O=stavkey" -storepass:env STAVFIDO2_KEYSTORE_PASSWORD
+    chmod 600 "$KS"
+    echo "created $KS — back it up: see README \"Release and StavStore\""
+  else
+    rm -f secrets/.bao.json
+    echo "no keystore and none in OpenBao; set STAVFIDO2_NEW_KEY=1 to create one" >&2; exit 1
+  fi
+fi
+
+set -a; . "./$ENV_FILE"; set +a
+export STAVFIDO2_KEYSTORE="/work/$KS" STAVFIDO2_KEY_ALIAS=stavfido2
+ANDROID_ENV="STAVFIDO2_KEYSTORE STAVFIDO2_KEYSTORE_PASSWORD STAVFIDO2_KEY_ALIAS" docker/android.sh bash -c '
+  ./gradlew --no-daemon -q test lint assembleRelease &&
+  /opt/android-sdk/build-tools/36.0.0/apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk'
+echo "signed: app/build/outputs/apk/release/app-release.apk"

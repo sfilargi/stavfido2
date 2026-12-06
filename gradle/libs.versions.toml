@@ -1,0 +1,22 @@
+# Versions checked on Google Maven / Maven Central, 2026-12-05.
+[versions]
+agp = "9.5.3"
+coreKtx = "1.19.1"
+appcompat = "1.8.0"
+credentials = "1.6.0"
+coroutines = "1.11.0"
+material = "1.14.0"
+junit = "4.13.2"
+json = "20260814"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+json = { module = "org.json:json", version.ref = "json" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

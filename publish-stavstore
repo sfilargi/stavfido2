@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+# Push the signed release APK to StavStore on apps1 (README "Release and StavStore"); same procedure as stavmail's
+# docker/android/publish-stavstore. StavStore's catalog entry org.stavkey.fido2 (source: local) picks files named
+# org.stavkey.fido2-*.apk from its drop-in folder and checks package, signer and a higher versionCode.
+#   ./publish-stavstore
+set -euo pipefail
+cd "$(dirname "$0")"
+HOST="${STAVSTORE_HOST:-apps1.lan}"
+DIR="${STAVSTORE_LOCAL_DIR:-/tank/apps/apps1/stavstore/data/local}"
+apk=app/build/outputs/apk/release/app-release.apk
+[ -f "$apk" ] || { echo "no $apk (run ./release)" >&2; exit 1; }
+name="org.stavkey.fido2-$(date -u +%Y%m%d%H%M%S).apk"
+# dot-name upload + rename, so a poll never sees a partial file
+scp -q "$apk" "$HOST:$DIR/.$name.part"
+ssh "$HOST" "mv '$DIR/.$name.part' '$DIR/$name' && docker kill -s USR1 stavstore >/dev/null"
+echo "uploaded $name; poll triggered: https://apk.stavros.fi/status"

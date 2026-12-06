@@ -1,0 +1,8 @@
+ref/src/
+ref/specs/
+.gradle/
+build/
+app/build/
+local.properties
+.kotlin/
+secrets/
