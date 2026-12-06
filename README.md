@@ -32,6 +32,10 @@ result. License: GPL-3.0-only (`LICENSE`).
   gitignored and absent from the pushed tree; the 49 pushed files were scanned for private keys, passwords, tokens and
   e-mail addresses, and for the literal keystore password and OpenBao token: no hits. StavStore catalog entry
   committed and pushed (StavStore `main` `7231bcde`), apps1 catalog = StavStore `main`.
+- 2026-12-05: moved out of the stavkey repo (user: "it was put there by mistake. it should be in ~/projects/"). This
+  repo, cloned from GitHub to `~/projects/stavfido2`, is now the working repo; the gitignored local files (`secrets/`,
+  `ref/src/`, `ref/specs/`) were copied from the stavkey worktree (keystore byte-identical). stavkey keeps the earlier
+  commits in its history and no longer contains `stavfido2/`. Worktrees for this repo: `~/projects/stavfido2-wt/<name>`.
 
 ## Phases
 | # | Phase | Deliverable | Status |
@@ -329,7 +333,7 @@ Accepted without change:
   without extended-length support, keepalive polling, tag loss, PIN flows, Vanadium / Firefox end-to-end.
 
 ## Build
-All commands from the repository root (this directory; in the stavkey repo: `stavfido2/`).
+All commands from the repository root.
 ```sh
 # once: Android toolchain image (docker/README.md)
 docker build --build-arg UID=$(id -u) --build-arg GID=$(id -g) -t stavfido2-android:latest docker
@@ -348,7 +352,7 @@ After a dependency change, regenerate the checksums and review the diff:
 ```
 - Signing secrets: local `secrets/stavfido2-release.keystore` and `secrets/android-signing.env`
   (`STAVFIDO2_KEYSTORE_PASSWORD=…`), both gitignored, mode 0600. Backup: OpenBao
-  `secret/stavkey/stavfido2-android-signing` (fields `keystore_b64`, `keystore_password`, `key_alias`, `cert_sha256`,
+  `secret/stavkey/stavfido2-android-signing` (path named after the repo the key was created in; fields `keystore_b64`, `keystore_password`, `key_alias`, `cert_sha256`,
   `note`; written and read back 2026-12-05; server and token as in stavmail `docs/secrets-openbao.md`). `release`
   restores the files from OpenBao when they are missing (tested 2026-12-05: restored files byte-identical, same
   certificate); it creates a new key only with `STAVFIDO2_NEW_KEY=1`. Losing the key means installed copies can never
@@ -372,15 +376,13 @@ Install on the phone (phase 4): StavStore app → stavfido2, then Settings → P
 "stavfido2". Development: `adb install -r app/build/outputs/apk/debug/app-debug.apk` (a debug build cannot update
 the StavStore one: other key).
 
-## Publishing the source
-stavkey is the working repo (private, no remote); stavfido2 lives in its `stavfido2/` directory. The public repo is
-regenerated from it after each merge to stavkey `main`:
-```sh
-cd <stavkey> && git subtree split --prefix stavfido2 -b stavfido2-public main \
-  && git push git@github.com:sfilargi/stavfido2.git stavfido2-public:main
-```
-Before each push: `git ls-tree -r --name-only stavfido2-public` must not list `secrets/`, keystores, `*.env`,
-`ref/src/`, `ref/specs/` or build outputs.
+## Repository and publishing the source
+Working repo: `~/projects/stavfido2`, remote `origin` = https://github.com/sfilargi/stavfido2 (public), branch
+`main`. Changes are made in a worktree (`git worktree add ../stavfido2-wt/<name> -b <name> main`), merged into
+`main` and pushed (`git push origin main`) when the user asks. Before each push, `git ls-tree -r --name-only main`
+must not list `secrets/`, keystores, `*.env`, `ref/src/`, `ref/specs/` or build outputs (all gitignored).
+Until 2026-12-05 the code lived in the stavkey repo's `stavfido2/` directory and was published with
+`git subtree split --prefix stavfido2`; that procedure is retired.
 
 ## Repo layout
 | Path | Content |

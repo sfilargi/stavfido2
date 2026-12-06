@@ -14,4 +14,4 @@ docker/android.sh ./gradlew --no-daemon test lint assembleDebug assembleRelease
 ```
 
 History: created 2026-12-05 in the stavkey repo as `docker/android/Dockerfile` + `docker/android.sh` (image
-`stavkey-android`), moved here the same day.
+`stavkey-android`), moved into the stavfido2 directory the same day; that directory became this repo.
